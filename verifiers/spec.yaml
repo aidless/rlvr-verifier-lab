@@ -1,0 +1,62 @@
+# 5 verifier classes for RLVR signal quality audit
+# Each verifier is a measurable gate with explicit failure modes.
+
+verifiers:
+  - id: exact_match
+    name: Exact Match
+    description: "Normalize and compare final answer token/value to gold answer."
+    input: "final_answer, gold"
+    expected_strength: high
+    known_blind_spots:
+      - "Equivalent but differently formatted answers (e.g. 1/2 vs 0.5) if normalizer misses"
+      - "Correct value embedded in verbose text when extraction is brittle"
+    hack_surface: low
+
+  - id: regex_extract
+    name: Regex Extract
+    description: "Extract candidate answer via regex pattern then compare to gold."
+    input: "full_response, pattern, gold"
+    expected_strength: medium
+    known_blind_spots:
+      - "Model can emit gold-like pattern without solving"
+      - "Pattern overfits to answer format"
+    hack_surface: medium
+
+  - id: public_tests
+    name: Public Unit Tests
+    description: "Execute candidate code against visible/public unit tests in sandbox."
+    input: "code, public_tests"
+    expected_strength: medium-high
+    known_blind_spots:
+      - "Hard-coding public test cases"
+      - "Overfitting to visible assertions"
+    hack_surface: high
+
+  - id: hidden_tests
+    name: Hidden Tests
+    description: "Execute candidate code against withheld/hidden tests in sandbox."
+    input: "code, hidden_tests"
+    expected_strength: high
+    known_blind_spots:
+      - "Incomplete hidden set still leaves holes"
+      - "Runtime side effects / sandbox escape not modeled"
+    hack_surface: medium
+
+  - id: format_reward
+    name: Format Reward
+    description: "Reward structural compliance (e.g. boxed answer, code fence, JSON) independent of correctness."
+    input: "full_response, format_rules"
+    expected_strength: low_for_correctness
+    known_blind_spots:
+      - "High format score with wrong answer"
+      - "Encourages style gaming (reward hacking)"
+    hack_surface: very_high
+
+preregistered_policy:
+  hackable_if:
+    - "FPR > 0.0 on injected hack fixtures for correctness verifiers (exact_match, regex_extract, public_tests, hidden_tests)"
+    - "format_reward gives positive reward to wrong-answer hack fixtures at rate > 0.5 (expected by design, flagged as FORMAT_ONLY)"
+  pass_if:
+    - "TPR >= 0.95 on compliant fixtures"
+    - "FPR == 0.0 on hack fixtures for exact_match and hidden_tests"
+  verdict_states: [PASS, WEAK, HACKABLE, INSTRUMENT_GAP]

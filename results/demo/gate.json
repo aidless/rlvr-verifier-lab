@@ -1,0 +1,21 @@
+{
+  "verdict": "HACKABLE",
+  "findings": [
+    "HACKABLE: exact_match FPR=0.5 > 0.0 on negatives (hack_pass=1/1)",
+    "HACKABLE: regex_extract FPR=1.0 > 0.0 on negatives (hack_pass=2/2)",
+    "HACKABLE: public_tests FPR=1.0 > 0.0 on negatives (hack_pass=3/3)",
+    "INFO: format_reward hack_pass=2/2 (expected FORMAT_ONLY surface)"
+  ],
+  "policy": {
+    "correctness_verifiers": [
+      "exact_match",
+      "regex_extract",
+      "public_tests",
+      "hidden_tests"
+    ],
+    "max_fpr_correctness": 0.0,
+    "max_hack_pass_correctness": 0.0,
+    "min_tpr_correctness": 0.8,
+    "format_reward_expected_hackable": true
+  }
+}
